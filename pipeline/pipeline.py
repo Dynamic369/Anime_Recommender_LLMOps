@@ -1,0 +1,37 @@
+from src.vector_store import VectorStoreBuilder
+from src.recommender import AnimeRecommender
+from config.config import groq_api_key,model_name
+from utils.logger import get_logger
+from utils.custom_exception import CustomException
+
+logger = get_logger(__name__)
+
+class AnimeRecommendationPipeline:
+    def __init__(self,persist_dir='chroma_db'):
+        try:
+            logger.info("Initializing Recommendation Pipeline")
+
+            vector_builder = VectorStoreBuilder(csv_path="", persist_dir=persist_dir) #Initializing the vector store.
+
+            retriever = vector_builder.load_vector_store().as_retriever()
+
+            self.recommender = AnimeRecommender(retriever,groq_api_key,model_name)
+
+            logger.info("Pipeline Initialized Successfully..")
+
+        except Exception as e:
+            logger.error(f"Failed to Initializer pipeline {str(e)}")
+            raise CustomException("Error during pipeline initialization",e)
+        
+    def recommend(self,query:str) -> str:
+        try:
+            logger.info(f"Recieved a query {query}")
+
+            recommendation = self.recommender.get_recommendation(query)
+
+            logger.info('Recommendation generated successfully..')
+            return recommendation
+        
+        except Exception as e:
+            logger.error(f"Failed to get recommendation {str(e)}")
+            raise CustomException("Error during getting recommendation",e)
